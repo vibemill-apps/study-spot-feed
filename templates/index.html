@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Spot Feed</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h1 { color: #e94560; font-size: 1.5rem; }
+        nav a { color: #0f3460; background: #e94560; padding: 5px 10px; text-decoration: none; border-radius: 4px; margin-left: 10px; }
+        nav a:hover { background: #ff6b6b; }
+        .flash { background: #16213e; padding: 10px; margin-bottom: 10px; border-left: 4px solid #e94560; }
+        .post-form { background: #16213e; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+        .post-form h2 { margin-bottom: 15px; color: #e94560; }
+        .post-form label { display: block; margin: 10px 0 5px; }
+        .post-form input, .post-form textarea, .post-form select {
+            width: 100%; padding: 8px; background: #0f3460; border: 1px solid #e94560; color: #e0e0e0; font-family: inherit; border-radius: 4px;
+        }
+        .post-form input[type="submit"] { background: #e94560; border: none; cursor: pointer; font-weight: bold; margin-top: 15px; }
+        .post-form input[type="submit"]:hover { background: #ff6b6b; }
+        .post { background: #16213e; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #0f3460; }
+        .post h3 { margin-bottom: 5px; }
+        .post h3 a { color: #e94560; text-decoration: none; }
+        .post .meta { font-size: 0.8rem; color: #888; margin-bottom: 10px; }
+        .post .meta span { margin-right: 15px; }
+        .post .content { margin-bottom: 10px; }
+        .post .actions { display: flex; gap: 15px; }
+        .post .actions form { display: inline; }
+        .post .actions button { background: none; border: none; color: #e94560; cursor: pointer; font-family: inherit; font-size: 0.9rem; }
+        .post .actions button:hover { text-decoration: underline; }
+        .occupancy { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; }
+        .occupancy.Empty { background: #2d6a4f; color: #d8f3dc; }
+        .occupancy.Quiet { background: #1b4332; color: #b7e4c7; }
+        .occupancy.Moderate { background: #e9c46a; color: #1a1a2e; }
+        .occupancy.Busy { background: #f4a261; color: #1a1a2e; }
+        .occupancy.Packed { background: #e76f51; color: #fff; }
+        .noise { font-size: 0.8rem; }
+        .like-count { color: #e94560; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Study Spot Feed</h1>
+            <nav>
+                {% if current_user.is_authenticated %}
+                    <span>{{ current_user.username }}</span>
+                    <a href="{{ url_for('logout') }}">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Login</a>
+                    <a href="{{ url_for('register') }}">Register</a>
+                {% endif %}
+            </nav>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if current_user.is_authenticated %}
+        <div class="post-form">
+            <h2>New Review</h2>
+            <form method="POST" action="{{ url_for('new_post') }}">
+                <label>Title</label>
+                <input type="text" name="title" required>
+                <label>Location</label>
+                <input type="text" name="location" required>
+                <label>Noise Level (1=quiet, 5=loud)</label>
+                <input type="number" name="noise_level" min="1" max="5" required>
+                <label>Occupancy</label>
+                <select name="occupancy" required>
+                    <option value="Empty">Empty</option>
+                    <option value="Quiet">Quiet</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="Busy">Busy</option>
+                    <option value="Packed">Packed</option>
+                </select>
+                <label>Review</label>
+                <textarea name="content" rows="4" required></textarea>
+                <input type="submit" value="Post Review">
+            </form>
+        </div>
+        {% endif %}
+
+        {% for post in posts %}
+        <div class="post">
+            <h3><a href="{{ url_for('post_detail', post_id=post.id) }}">{{ post.title }}</a></h3>
+            <div class="meta">
+                <span>by {{ post.author.username }}</span>
+                <span>{{ post.timestamp.strftime('%Y-%m-%d %H:%M') }}</span>
+                <span>{{ post.location }}</span>
+                <span class="occupancy {{ post.occupancy }}">{{ post.occupancy }}</span>
+                <span class="noise">Noise: {{ post.noise_level }}/5</span>
+            </div>
+            <div class="content">{{ post.content }}</div>
+            <div class="actions">
+                <form method="POST" action="{{ url_for('like_post', post_id=post.id) }}">
+                    <button type="submit">
+                        {% if current_user.is_authenticated and post.reactions.filter_by(user_id=current_user.id).first() %}
+                            ❤️ {{ post.reactions.count() }}
+                        {% else %}
+                            🤍 {{ post.reactions.count() }}
+                        {% endif %}
+                    </button>
+                </form>
+                <a href="{{ url_for('post_detail', post_id=post.id) }}">💬 {{ post.comments.count() }}</a>
+            </div>
+        </div>
+        {% else %}
+        <p>No reviews yet. Be the first!</p>
+        {% endfor %}
+    </div>
+</body>
+</html>
+<!-- nudge -->
