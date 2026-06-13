@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ post.title }} - Study Spot Feed</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h1 { color: #e94560; font-size: 1.5rem; }
+        nav a { color: #0f3460; background: #e94560; padding: 5px 10px; text-decoration: none; border-radius: 4px; margin-left: 10px; }
+        nav a:hover { background: #ff6b6b; }
+        .flash { background: #16213e; padding: 10px; margin-bottom: 10px; border-left: 4px solid #e94560; }
+        .post { background: #16213e; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #0f3460; }
+        .post h2 { color: #e94560; margin-bottom: 5px; }
+        .post .meta { font-size: 0.8rem; color: #888; margin-bottom: 15px; }
+        .post .meta span { margin-right: 15px; }
+        .post .content { margin-bottom: 15px; }
+        .post .actions { display: flex; gap: 15px; align-items: center; }
+        .post .actions form { display: inline; }
+        .post .actions button { background: none; border: none; color: #e94560; cursor: pointer; font-family: inherit; font-size: 0.9rem; }
+        .post .actions button:hover { text-decoration: underline; }
+        .occupancy { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; }
+        .occupancy.Empty { background: #2d6a4f; color: #d8f3dc; }
+        .occupancy.Quiet { background: #1b4332; color: #b7e4c7; }
+        .occupancy.Moderate { background: #e9c46a; color: #1a1a2e; }
+        .occupancy.Busy { background: #f4a261; color: #1a1a2e; }
+        .occupancy.Packed { background: #e76f51; color: #fff; }
+        .comments { background: #16213e; padding: 20px; border-radius: 8px; }
+        .comments h3 { margin-bottom: 15px; color: #e94560; }
+        .comment { padding: 10px; border-bottom: 1px solid #0f3460; }
+        .comment .meta { font-size: 0.8rem; color: #888; }
+        .comment-form { margin-top: 20px; }
+        .comment-form textarea { width: 100%; padding: 8px; background: #0f3460; border: 1px solid #e94560; color: #e0e0e0; font-family: inherit; border-radius: 4px; }
+        .comment-form input[type="submit"] { background: #e94560; border: none; color: #fff; padding: 8px 16px; cursor: pointer; font-family: inherit; border-radius: 4px; margin-top: 10px; }
+        .comment-form input[type="submit"]:hover { background: #ff6b6b; }
+        a.back { color: #e94560; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+        a.back:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Study Spot Feed</h1>
+            <nav>
+                {% if current_user.is_authenticated %}
+                    <span>{{ current_user.username }}</span>
+                    <a href="{{ url_for('logout') }}">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Login</a>
+                    <a href="{{ url_for('register') }}">Register</a>
+                {% endif %}
+            </nav>
+        </header>
+
+        <a href="{{ url_for('index') }}" class="back">← Back to Feed</a>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="post">
+            <h2>{{ post.title }}</h2>
+            <div class="meta">
+                <span>by {{ post.author.username }}</span>
+                <span>{{ post.timestamp.strftime('%Y-%m-%d %H:%M') }}</span>
+                <span>{{ post.location }}</span>
+                <span class="occupancy {{ post.occupancy }}">{{ post.occupancy }}</span>
+                <span>Noise: {{ post.noise_level }}/5</span>
+            </div>
+            <div class="content">{{ post.content }}</div>
+            <div class="actions">
+                <form method="POST" action="{{ url_for('like_post', post_id=post.id) }}">
+                    <button type="submit">
+                        {% if current_user.is_authenticated and post.reactions.filter_by(user_id=current_user.id).first() %}
+                            ❤️ {{ post.reactions.count() }}
+                        {% else %}
+                            🤍 {{ post.reactions.count() }}
+                        {% endif %}
+                    </button>
+                </form>
+                <span>💬 {{ post.comments.count() }}</span>
+            </div>
+        </div>
+
+        <div class="comments">
+            <h3>Comments</h3>
+            {% for comment in comments %}
+            <div class="comment">
+                <div class="meta">{{ comment.author.username }} · {{ comment.timestamp.strftime('%Y-%m-%d %H:%M') }}</div>
+                <div>{{ comment.content }}</div>
+            </div>
+            {% else %}
+            <p>No comments yet.</p>
+            {% endfor %}
+
+            {% if current_user.is_authenticated %}
+            <div class="comment-form">
+                <form method="POST" action="{{ url_for('add_comment', post_id=post.id) }}">
+                    <textarea name="content" rows="3" placeholder="Add a comment..." required></textarea>
+                    <input type="submit" value="Comment">
+                </form>
+            </div>
+            {% else %}
+            <p><a href="{{ url_for('login') }}">Log in</a> to comment.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
